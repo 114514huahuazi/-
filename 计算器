@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汇率计算器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F5F5F7; color: #1D1D1F; line-height: 1.5; padding: 20px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
+        .container { width: 100%; max-width: 480px; background: #FFFFFF; border-radius: 18px; padding: 24px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03); border: 1px solid rgba(0, 0, 0, 0.04); }
+        .input-group { margin-bottom: 12px; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 14px 16px; background: #F5F5F7; border: 1px solid transparent; border-radius: 10px; font-size: 16px; color: #1D1D1F; transition: all 0.2s ease; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; }
+        input[type="text"]:focus, input[type="number"]:focus { outline: none; background: #FFFFFF; border-color: #0071E3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.1); }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .button-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; margin-bottom: 12px; }
+        button { padding: 14px 20px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; -webkit-appearance: none; appearance: none; }
+        .btn-primary { background: #0071E3; color: #FFFFFF; grid-column: 1 / -1; padding: 16px; font-size: 16px; }
+        .btn-primary:hover { background: #0077ED; transform: translateY(-1px); }
+        .btn-secondary { background: #F5F5F7; color: #1D1D1F; }
+        .btn-secondary:hover { background: #E8E8ED; }
+        .list-container { background: #F5F5F7; border-radius: 10px; padding: 4px; margin-top: 8px; max-height: 180px; overflow-y: auto; border: 1px solid rgba(0, 0, 0, 0.03); }
+        .list-item { background: #FFFFFF; padding: 12px 14px; margin: 4px; border-radius: 8px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s ease; }
+        .list-item:hover { background: #F5F5F7; }
+        .list-item .info { flex: 1; }
+        .list-item .amount { font-weight: 600; color: #1D1D1F; }
+        .list-item .rate { font-size: 12px; color: #86868B; margin-top: 2px; }
+        .btn-delete { background: transparent; color: #FF3B30; padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid #FF3B30; font-weight: 500; min-width: auto; }
+        .btn-delete:hover { background: #FF3B30; color: #FFFFFF; }
+        .empty-state { text-align: center; padding: 32px 20px; color: #86868B; font-size: 14px; font-weight: 400; }
+        .summary { background: #F5F5F7; padding: 14px; border-radius: 10px; font-size: 13px; color: #1D1D1F; margin-top: 12px; line-height: 1.6; display: none; }
+        .result { display: none; background: #F5F5F7; border-radius: 12px; padding: 18px; margin-top: 16px; border: 1px solid rgba(0, 0, 0, 0.03); animation: fadeIn 0.3s ease; }
+        .result-title { font-size: 20px; font-weight: 600; margin-bottom: 12px; text-align: center; }
+        .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 14px; }
+        .result-row:last-child { border-bottom: none; padding-top: 12px; margin-top: 8px; border-top: 1px solid rgba(0, 0, 0, 0.1); font-weight: 600; font-size: 16px; }
+        .result .profit .result-title { color: #34C759; }
+        .result .loss .result-title { color: #FF3B30; }
+        .result .break-even .result-title { color: #FF9500; }
+        .break-even-rate { background: #FFF3CD; border: 1px solid #FFEAA7; color: #856404; padding: 14px; border-radius: 10px; margin-top: 12px; font-size: 14px; display: none; font-weight: 500; text-align: center; }
+        .break-even-rate .highlight { font-size: 18px; font-weight: 700; color: #FF9500; display: block; margin-top: 5px; }
+        .break-even-rate .warning { font-size: 13px; color: #FF3B30; margin-top: 8px; font-weight: 600; }
+        .break-even-rate .profit-text { font-size: 13px; color: #34C759; margin-top: 8px; font-weight: 600; }
+        .error { background: #FFF5F5; border: 1px solid #FF3B30; color: #FF3B30; padding: 12px; border-radius: 10px; margin-top: 12px; font-size: 13px; display: none; font-weight: 500; }
+        .success { background: #E8F8EE; border: 1px solid #34C759; color: #34C759; padding: 12px; border-radius: 10px; margin-top: 12px; font-size: 13px; display: none; font-weight: 500; }
+        .storage-status { text-align: center; font-size: 12px; color: #86868B; margin-top: 8px; padding: 8px; border-radius: 8px; background: #F5F5F7; display: none; }
+        .storage-status.saved { color: #34C759; background: #E8F8EE; font-weight: 500; }
+        .section-divider { height: 1px; background: rgba(0, 0, 0, 0.08); margin: 20px 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .list-container::-webkit-scrollbar { width: 4px; }
+        .list-container::-webkit-scrollbar-track { background: transparent; }
+        .list-container::-webkit-scrollbar-thumb { background: #D1D1D6; border-radius: 2px; }
+        .list-container::-webkit-scrollbar-thumb:hover { background: #A1A1A6; }
+        @media (max-width: 480px) { body { padding: 16px 12px; } .container { padding: 20px; border-radius: 16px; } .input-row { grid-template-columns: 1fr; } .button-group { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="input-row">
+            <input type="text" id="baseCurrency" placeholder="初始货币" value="CNY">
+            <input type="text" id="targetCurrency" placeholder="目标货币" value="USD">
+        </div>
+        <div class="input-row">
+            <input type="number" id="buyAmount" placeholder="金额" step="0.01">
+            <input type="number" id="buyRate" placeholder="汇率" step="0.0001">
+        </div>
+        <div class="button-group">
+            <button class="btn-secondary" onclick="addPurchase()">添加</button>
+            <button class="btn-secondary" onclick="clearPurchases()">清空</button>
+        </div>
+        <div class="list-container" id="purchaseList">
+            <div class="empty-state">暂无记录</div>
+        </div>
+        <div class="summary" id="summary"></div>
+        <div class="section-divider"></div>
+        <div class="input-row">
+            <input type="number" id="interestRate" placeholder="年利率%" step="0.01">
+            <input type="number" id="years" placeholder="年限" step="0.1">
+        </div>
+        <div class="input-row">
+            <input type="number" id="finalRate" placeholder="当前汇率" step="0.0001">
+            <input type="number" id="sellTax" placeholder="手续费%" step="0.01" value="0">
+        </div>
+        <button class="btn-primary" onclick="calculateTotal()">计算盈亏 & 保本汇率</button>
+        <div class="result" id="result"></div>
+        <div class="break-even-rate" id="breakEvenRate"></div>
+        <div class="error" id="error"></div>
+        <div class="success" id="success"></div>
+        <div class="storage-status" id="storageStatus"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'exchangeCalculatorData';
+        let purchases = [];
+        window.addEventListener('load', function() { loadData(true); document.getElementById('buyAmount').focus(); });
+        function autoSave() {
+            const data = { purchases: purchases, baseCurrency: document.getElementById('baseCurrency').value, targetCurrency: document.getElementById('targetCurrency').value, interestRate: document.getElementById('interestRate').value, years: document.getElementById('years').value, finalRate: document.getElementById('finalRate').value, sellTax: document.getElementById('sellTax').value };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            showStorageStatus('已保存');
+        }
+        function showStorageStatus(message) {
+            const status = document.getElementById('storageStatus');
+            status.textContent = message;
+            status.className = 'storage-status saved';
+            status.style.display = 'block';
+            setTimeout(() => { status.style.display = 'none'; }, 2000);
+        }
+        function loadData(isAuto = false) {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return;
+                const data = JSON.parse(saved);
+                if (data.purchases && data.purchases.length > 0) { purchases = data.purchases; renderPurchases(); updateSummary(); }
+                if (data.baseCurrency) document.getElementById('baseCurrency').value = data.baseCurrency;
+                if (data.targetCurrency) document.getElementById('targetCurrency').value = data.targetCurrency;
+                if (data.interestRate) document.getElementById('interestRate').value = data.interestRate;
+                if (data.years) document.getElementById('years').value = data.years;
+                if (data.finalRate) document.getElementById('finalRate').value = data.finalRate;
+                if (data.sellTax) document.getElementById('sellTax').value = data.sellTax;
+            } catch (e) { console.log('加载失败', e); }
+        }
+        function addPurchase() {
+            const amount = parseFloat(document.getElementById('buyAmount').value);
+            const rate = parseFloat(document.getElementById('buyRate').value);
+            const base = document.getElementById('baseCurrency').value.toUpperCase();
+            const target = document.getElementById('targetCurrency').value.toUpperCase();
+            if (isNaN(amount) || isNaN(rate) || amount <= 0 || rate <= 0) { showError('请输入有效的金额和汇率'); return; }
+            purchases.push({ amount, rate, base, target });
+            document.getElementById('buyAmount').value = '';
+            document.getElementById('buyRate').value = '';
+            renderPurchases();
+            updateSummary();
+            autoSave();
+            showSuccess('已添加');
+            setTimeout(() => hideMessages(), 1500);
+        }
+        function deletePurchase(index) {
+            purchases.splice(index, 1);
+            renderPurchases();
+            updateSummary();
+            if (purchases.length === 0) { document.getElementById('summary').style.display = 'none'; }
+            autoSave();
+            showSuccess('已删除');
+            setTimeout(() => hideMessages(), 1500);
+        }
+        function clearPurchases() {
+            if (purchases.length === 0) { showError('列表是空的'); return; }
+            if (confirm('清空所有记录？')) {
+                purchases = [];
+                renderPurchases();
+                document.getElementById('summary').style.display = 'none';
+                autoSave();
+                showSuccess('已清空');
+                setTimeout(() => hideMessages(), 1500);
+            }
+        }
+        function renderPurchases() {
+            const listDiv = document.getElementById('purchaseList');
+            if (purchases.length === 0) { listDiv.innerHTML = '<div class="empty-state">暂无记录</div>'; return; }
+            let html = '';
+            purchases.forEach((p, index) => {
+                html += `<div class="list-item"><div class="info"><div class="amount">${p.amount.toFixed(2)} ${p.base}</div><div class="rate">${p.rate} → ${(p.amount/p.rate).toFixed(2)} ${p.target}</div></div><button class="btn-delete" onclick="deletePurchase(${index})">删除</button></div>`;
+            });
+            listDiv.innerHTML = html;
+        }
+        function updateSummary() {
+            if (purchases.length === 0) return;
+            const totalBase = purchases.reduce((sum, p) => sum + p.amount, 0);
+            const totalTarget = purchases.reduce((sum, p) => sum + (p.amount / p.rate), 0);
+            const avgRate = totalBase / totalTarget;
+            const summaryDiv = document.getElementById('summary');
+            summaryDiv.innerHTML = `总投入: ${totalBase.toFixed(2)} ${purchases[0].base}<br>总获得: ${totalTarget.toFixed(2)} ${purchases[0].target}<br>平均汇率: ${avgRate.toFixed(4)}`;
+            summaryDiv.style.display = 'block';
+        }
+        function calculateTotal() {
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('breakEvenRate').style.display = 'none';
+            hideMessages();
+            if (purchases.length === 0) { showError('请先添加记录'); return; }
+            try {
+                const interestRate = parseFloat(document.getElementById('interestRate').value) / 100;
+                const years = parseFloat(document.getElementById('years').value);
+                const finalRate = parseFloat(document.getElementById('finalRate').value);
+                const sellTax = parseFloat(document.getElementById('sellTax').value) / 100 || 0;
+                if (isNaN(interestRate) || isNaN(years) || isNaN(finalRate)) { throw new Error('请输入有效数据'); }
+                const totalBase = purchases.reduce((sum, p) => sum + p.amount, 0);
+                const totalTarget = purchases.reduce((sum, p) => sum + (p.amount / p.rate), 0);
+                const avgRate = totalBase / totalTarget;
+                const finalTarget = totalTarget * Math.pow(1 + interestRate, years);
+                const finalBase = finalTarget * finalRate * (1 - sellTax);
+                const profitLoss = finalBase - totalBase;
+                const profitLossPercent = (profitLoss / totalBase) * 100;
+                const breakEvenRate = totalBase / (finalTarget * (1 - sellTax));
+                const resultDiv = document.getElementById('result');
+                let resultClass = 'break-even';
+                let resultTitle = '保本';
+                if (profitLoss > 0) { resultClass = 'profit'; resultTitle = '盈利'; } else if (profitLoss < 0) { resultClass = 'loss'; resultTitle = '亏损'; }
+                resultDiv.className = `result ${resultClass}`;
+                resultDiv.innerHTML = `<div class="result-title">${resultTitle}</div><div class="result-row"><span>总投入</span><span>${totalBase.toFixed(2)} ${purchases[0].base}</span></div><div class="result-row"><span>总获得</span><span>${totalTarget.toFixed(2)} ${purchases[0].target}</span></div><div class="result-row"><span>平均汇率</span><span>${avgRate.toFixed(4)}</span></div><div class="result-row"><span>投资后</span><span>${finalTarget.toFixed(2)} ${purchases[0].target}</span></div><div class="result-row"><span>卖出后</span><span>${finalBase.toFixed(2)} ${purchases[0].base}</span></div><div class="result-row"><span>净盈亏</span><span>${profitLoss>0?'+':''}${profitLoss.toFixed(2)} ${purchases[0].base} (${profitLossPercent>0?'+':''}${profitLossPercent.toFixed(2)}%)</span></div>${sellTax > 0 ? `<div style="font-size:12px;color:#86868B;margin-top:8px;text-align:center;">已扣除 ${sellTax*100}% 手续费</div>` : ''}`;
+                resultDiv.style.display = 'block';
+                const breakEvenDiv = document.getElementById('breakEvenRate');
+                const currentRate = finalRate;
+                const isLosing = currentRate < breakEvenRate;
+                breakEvenDiv.innerHTML = `<div>保本汇率（${years}年）</div><div class="highlight">${breakEvenRate.toFixed(4)}</div><div style="margin-top:8px;font-size:13px;">当前汇率: ${currentRate.toFixed(4)}<br>${isLosing ? `<span class="warning">⚠️ 当前汇率低于保本值，会亏损！</span>` : `<span class="profit-text">✓ 当前汇率高于保本值，会盈利！</span>`}</div><div style="margin-top:8px;font-size:12px;color:#86868B;">如果汇率跌到 ${breakEvenRate.toFixed(4)} 以下，就会亏损</div>`;
+                breakEvenDiv.style.display = 'block';
+            } catch (err) { showError(err.message); }
+        }
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('success').style.display = 'none';
+        }
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+        }
+        function hideMessages() {
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
